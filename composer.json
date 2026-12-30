@@ -17,7 +17,7 @@
     },
     "require": {
         "php": "^8.3",
-        "flarum/core": "^2.0.0"
+        "flarum/core": "^2.1"
     },
     "authors": [
         {
@@ -83,7 +83,7 @@
         "test:setup": "Sets up a database for use with integration tests. Execute this only once."
     },
     "require-dev": {
-        "flarum/testing": "^2.0.0",
+        "flarum/testing": "^2.1",
         "mockery/mockery": "^1.0"
     }
 }
