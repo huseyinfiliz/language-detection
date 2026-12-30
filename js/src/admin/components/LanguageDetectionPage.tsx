@@ -1,9 +1,13 @@
 import app from 'flarum/admin/app';
-import ExtensionPage from 'flarum/admin/components/ExtensionPage';
+import ExtensionPage, { type ExtensionPageAttrs } from 'flarum/admin/components/ExtensionPage';
+import SettingsSection from 'flarum/admin/components/SettingsSection';
+import Alert from 'flarum/common/components/Alert';
 import Button from 'flarum/common/components/Button';
-import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
 import Icon from 'flarum/common/components/Icon';
-import type { ExtensionPageAttrs } from 'flarum/admin/components/ExtensionPage';
+import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
+import type { TabItem } from 'flarum/common/components/Tabs';
+import extractText from 'flarum/common/utils/extractText';
+import type ItemList from 'flarum/common/utils/ItemList';
 
 import CountriesTable from './CountriesTable';
 import LanguagesTable from './LanguagesTable';
@@ -15,21 +19,9 @@ import { trans } from '../format';
 import { WINDOWS } from '../types';
 import type { MissingPayload, StatisticsPayload } from '../types';
 
-type Tab = 'overview' | 'languages' | 'missing' | 'countries' | 'settings';
+const SETTING_PREFIX = 'huseyinfiliz-language-detection.';
 
-interface TabSpec {
-  id: Tab;
-  label: string;
-  icon: string;
-}
-
-const TABS: TabSpec[] = [
-  { id: 'overview', label: 'dashboard.tab_overview', icon: 'fas fa-chart-line' },
-  { id: 'languages', label: 'dashboard.tab_languages', icon: 'fas fa-language' },
-  { id: 'missing', label: 'dashboard.tab_missing', icon: 'fas fa-download' },
-  { id: 'countries', label: 'dashboard.tab_countries', icon: 'fas fa-globe' },
-  { id: 'settings', label: 'dashboard.tab_settings', icon: 'fas fa-cog' },
-];
+const DASHBOARD_TABS = new Set(['overview', 'languages', 'missing', 'countries']);
 
 /**
  * A key per window, so the keys stay literal strings that can be grepped against `locale/en.yml`.
@@ -41,18 +33,13 @@ const WINDOW_LABELS: Record<number, string> = {
 };
 
 /**
- * The statistics dashboard.
+ * The statistics dashboard and settings page, using Flarum 2.1's native ExtensionPage tabs.
  *
  * Both endpoints are fetched together and re-fetched together when the window changes, so the cards,
  * the tables and the chart always describe one instant. Fetching per tab would be cheaper and would
  * let a stale card sit above a fresh table.
  */
 export default class LanguageDetectionPage extends ExtensionPage<ExtensionPageAttrs> {
-  /**
-   * Which tab is open. Local state rather than a route: nothing here is worth a deep link.
-   */
-  tab: Tab = 'overview';
-
   /** The window every figure on the page is drawn from. One of `WINDOWS`. */
   days = 30;
 
@@ -71,55 +58,187 @@ export default class LanguageDetectionPage extends ExtensionPage<ExtensionPageAt
   oninit(vnode: Mithril.Vnode<ExtensionPageAttrs, this>) {
     super.oninit(vnode);
 
+    this.setting(SETTING_PREFIX + 'detection_order', 'browser_ip');
+    this.setting(SETTING_PREFIX + 'default_locale', '');
+    this.setting(SETTING_PREFIX + 'enable_analytics', '1');
+    this.setting(SETTING_PREFIX + 'ignore_bots', '1');
+    this.setting(SETTING_PREFIX + 'retention_days', '90');
+
     this.refresh();
   }
 
-  // @TODO: An ExtensionPage that overrides content() keeps the old stacked layout: override pageTabItems() and pageTabContent() to use tabs. https://docs.flarum.org/extend/update-2_x/#admin-settings-sections-and-tabs
-  content() {
+  unsavedTabs(): Set<string> {
+    const result = super.unsavedTabs();
+    const dirtyKeys = Object.keys(this.dirty()).filter(
+      (key) => app.data.settings[key] !== undefined || this.settings[key]?.() !== this.initialValues.get(key)
+    );
+
+    if (dirtyKeys.some((key) => key.startsWith(SETTING_PREFIX))) {
+      result.add('settings');
+    }
+
+    return result;
+  }
+
+  pageTabItems(): ItemList<TabItem> {
+    const items = super.pageTabItems();
+    const unsavedTabs = this.unsavedTabs();
+    const unsavedLabel = extractText(app.translator.trans('core.admin.extension.unsaved_changes'));
+
+    items.add(
+      'overview',
+      {
+        id: 'overview',
+        label: trans('dashboard.tab_overview'),
+        icon: 'fas fa-chart-line',
+      },
+      100
+    );
+    items.add(
+      'languages',
+      {
+        id: 'languages',
+        label: trans('dashboard.tab_languages'),
+        icon: 'fas fa-language',
+        badge: this.badge('languages') || undefined,
+      },
+      90
+    );
+    items.add(
+      'missing',
+      {
+        id: 'missing',
+        label: trans('dashboard.tab_missing'),
+        icon: 'fas fa-download',
+        badge: this.badge('missing') || undefined,
+      },
+      80
+    );
+    items.add(
+      'countries',
+      {
+        id: 'countries',
+        label: trans('dashboard.tab_countries'),
+        icon: 'fas fa-globe',
+        badge: this.badge('countries') || undefined,
+      },
+      70
+    );
+    items.add(
+      'settings',
+      {
+        id: 'settings',
+        label: trans('dashboard.tab_settings'),
+        icon: 'fas fa-cog',
+        indicator: unsavedTabs.has('settings'),
+        indicatorLabel: unsavedTabs.has('settings') ? unsavedLabel : undefined,
+      },
+      60
+    );
+
+    return items;
+  }
+
+  pageTabContent(tab: string, vnode: Mithril.VnodeDOM<ExtensionPageAttrs, this>): Mithril.Children {
+    if (tab === 'settings') {
+      return (
+        <div className="ExtensionPage-settings LanguageDetectionPage">
+          <SettingsTab page={this} resetButton={() => this.resetLanguageDetectionSettingsButton()} onCleanup={() => this.refresh()} />
+        </div>
+      );
+    }
+
+    if (!DASHBOARD_TABS.has(tab)) {
+      return super.pageTabContent(tab, vnode);
+    }
+
     return (
       <div className="ExtensionPage-settings LanguageDetectionPage">
-        <div className="container">
-          <div className="LanguageDetection-bar">
-            <div className="LanguageDetection-tabs">{TABS.map((tab) => this.tabButton(tab))}</div>
-            {this.tab === 'settings' ? null : <div className="LanguageDetection-windows">{WINDOWS.map((days) => this.windowButton(days))}</div>}
+        <div className="LanguageDetection-toolbar">
+          <div className="LanguageDetection-windows" role="group" aria-label={extractText(trans('dashboard.window_label'))}>
+            {WINDOWS.map((days) => this.windowButton(days))}
           </div>
-          <div className="LanguageDetection-content">{this.tabContent()}</div>
         </div>
+        <div className="LanguageDetection-sections">{this.dashboardContent(tab)}</div>
       </div>
     );
   }
 
-  tabContent(): Mithril.Children {
-    // The settings do not come from the API, so they stay readable while it is loading and after it
-    // has failed.
-    if (this.tab === 'settings') return <SettingsTab page={this} />;
-
-    if (this.failed) return this.failure();
+  dashboardContent(tab: string): Mithril.Children {
+    if (this.failed) {
+      return <SettingsSection id="huseyinfiliz-language-detection-section-error">{this.failure()}</SettingsSection>;
+    }
 
     // Bound to locals so the null checks below narrow something TypeScript cannot lose track of: the
     // overview branch calls a method between the check and the reads.
     const statistics = this.statistics;
     const missing = this.missing;
 
-    if (this.refreshing || statistics === null || missing === null) return <LoadingIndicator />;
+    if (this.refreshing || statistics === null || missing === null) {
+      return (
+        <SettingsSection id="huseyinfiliz-language-detection-section-loading">
+          <div className="LanguageDetection-loading">
+            <LoadingIndicator />
+          </div>
+        </SettingsSection>
+      );
+    }
 
-    switch (this.tab) {
+    switch (tab) {
       case 'languages':
-        return <LanguagesTable languages={statistics.languages} />;
+        return (
+          <SettingsSection id="huseyinfiliz-language-detection-section-languages" label={trans('dashboard.languages_title')} icon="fas fa-language">
+            <LanguagesTable languages={statistics.languages} />
+          </SettingsSection>
+        );
 
       case 'missing':
-        return <MissingLanguages missing={missing.missing} />;
+        return (
+          <SettingsSection
+            id="huseyinfiliz-language-detection-section-missing"
+            label={trans('dashboard.missing_title')}
+            description={trans('dashboard.missing_description')}
+            icon="fas fa-download"
+          >
+            <MissingLanguages missing={missing.missing} />
+          </SettingsSection>
+        );
 
       case 'countries':
-        return <CountriesTable countries={statistics.countries} />;
+        return (
+          <SettingsSection id="huseyinfiliz-language-detection-section-countries" label={trans('dashboard.countries_title')} icon="fas fa-globe">
+            <CountriesTable countries={statistics.countries} />
+          </SettingsSection>
+        );
 
       default:
         return [
           this.analyticsNotice(),
-          <StatsCards summary={statistics.summary} onSelect={(tab: Tab) => this.selectTab(tab)} />,
-          <TrendChart trend={statistics.trend} />,
+          <SettingsSection id="huseyinfiliz-language-detection-section-summary" label={trans('dashboard.summary_title')} icon="fas fa-chart-pie">
+            <StatsCards summary={statistics.summary} onSelect={(target: string) => this.changePageTab(target)} />
+          </SettingsSection>,
+          <SettingsSection id="huseyinfiliz-language-detection-section-trend" label={trans('dashboard.trend_title')} icon="fas fa-chart-line">
+            <TrendChart trend={statistics.trend} />
+          </SettingsSection>,
         ];
     }
+  }
+
+  resetLanguageDetectionSettingsButton(): Mithril.Children {
+    const items = [
+      { key: SETTING_PREFIX + 'detection_order', label: trans('settings.detection_order_label') },
+      { key: SETTING_PREFIX + 'default_locale', label: trans('settings.default_locale_label') },
+      { key: SETTING_PREFIX + 'enable_analytics', label: trans('settings.enable_analytics_label') },
+      { key: SETTING_PREFIX + 'ignore_bots', label: trans('settings.ignore_bots_label') },
+      { key: SETTING_PREFIX + 'retention_days', label: trans('settings.retention_days_label') },
+    ];
+    const title = extractText(
+      app.translator.trans('core.admin.extension.reset_settings.title_extension', {
+        extensionTitle: this.extension.extra['flarum-extension'].title,
+      })
+    );
+
+    return this.resetButton(items, title, this.extension.id);
   }
 
   /**
@@ -153,9 +272,7 @@ export default class LanguageDetectionPage extends ExtensionPage<ExtensionPageAt
 
   /**
    * Switches which window (7/30/90 days) every figure on the page is drawn from, re-fetching both
-   * endpoints. Named apart from `selectTab()` because the two are unrelated axes -- a window change
-   * re-fetches, a tab change does not -- and folding them into one overloaded `select()` was what
-   * made the overview cards unable to just call "select a tab" without also risking a re-fetch.
+   * endpoints.
    */
   select(days: number) {
     if (days === this.days) return;
@@ -164,30 +281,13 @@ export default class LanguageDetectionPage extends ExtensionPage<ExtensionPageAt
     this.refresh();
   }
 
-  /**
-   * Switches which tab is open. Shared by `tabButton()` and by `StatsCards`'s clickable summary
-   * cards, so a card click and a tab click behave identically -- including the count pill on the
-   * tab immediately reflecting where the click landed.
-   */
-  selectTab(tab: Tab) {
-    this.tab = tab;
-  }
-
-  tabButton(tab: TabSpec): Mithril.Children {
-    const badge = this.badge(tab.id);
-
-    return (
-      <Button className={'Button' + (this.tab === tab.id ? ' active' : '')} icon={tab.icon} onclick={() => this.selectTab(tab.id)}>
-        {trans(tab.label)}
-        {badge === null ? null : <span className="Button-badge">{badge}</span>}
-      </Button>
-    );
-  }
-
   windowButton(days: number): Mithril.Children {
+    const active = this.days === days;
+
     return (
       <Button
-        className={'Button' + (this.days === days ? ' active' : '')}
+        className={'Button' + (active ? ' active' : '')}
+        aria-pressed={active ? 'true' : 'false'}
         disabled={this.refreshing}
         onclick={() => {
           this.select(days);
@@ -206,7 +306,7 @@ export default class LanguageDetectionPage extends ExtensionPage<ExtensionPageAt
    * the table itself (see `LanguagesTable`'s docblock), and a badge reading 20 beside a table showing
    * 19 rows would look like a bug rather than the deliberate omission it is.
    */
-  badge(tab: Tab): number | null {
+  badge(tab: string): number | null {
     if (this.statistics === null || this.missing === null) return null;
 
     if (tab === 'languages') return this.statistics.languages.filter((row) => row.locale !== '').length;
@@ -223,9 +323,13 @@ export default class LanguageDetectionPage extends ExtensionPage<ExtensionPageAt
    * than testing the value for truth.
    */
   analyticsNotice(): Mithril.Children {
-    if (this.setting('huseyinfiliz-language-detection.enable_analytics', '1')() === '1') return null;
+    if (this.setting(SETTING_PREFIX + 'enable_analytics', '1')() === '1') return null;
 
-    return <p className="LanguageDetection-notice">{trans('dashboard.analytics_disabled')}</p>;
+    return (
+      <Alert type="warning" dismissible={false}>
+        {trans('dashboard.analytics_disabled')}
+      </Alert>
+    );
   }
 
   failure(): Mithril.Children {

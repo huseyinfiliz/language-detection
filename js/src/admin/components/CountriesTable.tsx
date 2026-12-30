@@ -20,12 +20,7 @@ export default class CountriesTable extends Component<CountriesTableAttrs> {
   view() {
     const countries = this.attrs.countries;
 
-    return (
-      <div className="LanguageDetection-section">
-        <h3 className="LanguageDetection-section-title">{trans('dashboard.countries_title')}</h3>
-        {countries.length === 0 ? this.empty() : this.table(countries)}
-      </div>
-    );
+    return countries.length === 0 ? this.empty() : this.table(countries);
   }
 
   table(countries: CountryRow[]): Mithril.Children {

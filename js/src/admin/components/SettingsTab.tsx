@@ -1,8 +1,11 @@
 import app from 'flarum/admin/app';
-import Component from 'flarum/common/Component';
-import Button from 'flarum/common/components/Button';
 import type AdminPage from 'flarum/admin/components/AdminPage';
+import SettingsSection from 'flarum/admin/components/SettingsSection';
+import Component from 'flarum/common/Component';
 import type { ComponentAttrs } from 'flarum/common/Component';
+import Button from 'flarum/common/components/Button';
+import Form from 'flarum/common/components/Form';
+import Icon from 'flarum/common/components/Icon';
 
 import { count, trans } from '../format';
 import type { CleanupResult, IpDataset } from '../types';
@@ -17,10 +20,20 @@ export interface SettingsTabAttrs extends ComponentAttrs {
    * page's save button.
    */
   page: AdminPage;
+
+  /**
+   * Renders the native Flarum 2.1 extension settings reset button.
+   */
+  resetButton: () => Mithril.Children;
+
+  /**
+   * Invoked after a manual cleanup deletes rows so dashboard counts stay fresh.
+   */
+  onCleanup?: () => void;
 }
 
 /**
- * The five settings, and the note about where IP country lookup gets its data.
+ * The five settings grouped into native Flarum 2.1 sections, plus manual data maintenance.
  *
  * Nothing here reads or writes a setting directly: `buildSettingComponent()` binds each field to the
  * stream `AdminPage.setting()` owns, which is what `submitButton()` submits.
@@ -36,54 +49,76 @@ export default class SettingsTab extends Component<SettingsTabAttrs> {
     const page = this.attrs.page;
 
     return (
-      <div className="LanguageDetection-settings Form">
-        {page.buildSettingComponent({
-          type: 'select',
-          setting: SETTING + 'detection_order',
-          label: trans('settings.detection_order_label'),
-          help: trans('settings.detection_order_help'),
-          options: {
-            browser_ip: trans('settings.detection_order_browser_ip'),
-            ip_browser: trans('settings.detection_order_ip_browser'),
-          },
-          default: 'browser_ip',
-        })}
-        {page.buildSettingComponent({
-          type: 'select',
-          setting: SETTING + 'default_locale',
-          label: trans('settings.default_locale_label'),
-          help: trans('settings.default_locale_help'),
-          options: this.localeOptions(),
-          default: '',
-        })}
-        {this.ipNotice()}
-        {page.buildSettingComponent({
-          type: 'bool',
-          setting: SETTING + 'enable_analytics',
-          label: trans('settings.enable_analytics_label'),
-          help: trans('settings.enable_analytics_help'),
-        })}
-        {page.buildSettingComponent({
-          type: 'bool',
-          setting: SETTING + 'ignore_bots',
-          label: trans('settings.ignore_bots_label'),
-          help: trans('settings.ignore_bots_help'),
-        })}
-        {page.buildSettingComponent({
-          type: 'select',
-          setting: SETTING + 'retention_days',
-          label: trans('settings.retention_days_label'),
-          help: trans('settings.retention_days_help'),
-          options: {
-            0: trans('settings.retention_days_never'),
-            30: trans('settings.retention_days_30'),
-            90: trans('settings.retention_days_90'),
-            180: trans('settings.retention_days_180'),
-            365: trans('settings.retention_days_365'),
-          },
-          default: '90',
-        })}
-        <div className="Form-group">{page.submitButton()}</div>
+      <div className="LanguageDetection-sections">
+        <Form className="AdminPage-settingsForm AdminPage-settingsForm--sectioned">
+          <SettingsSection
+            id="huseyinfiliz-language-detection-section-detection"
+            label={trans('settings.section_detection_title')}
+            description={trans('settings.section_detection_description')}
+            icon="fas fa-language"
+          >
+            {page.buildSettingComponent({
+              type: 'select',
+              setting: SETTING + 'detection_order',
+              label: trans('settings.detection_order_label'),
+              help: trans('settings.detection_order_help'),
+              options: {
+                browser_ip: trans('settings.detection_order_browser_ip'),
+                ip_browser: trans('settings.detection_order_ip_browser'),
+              },
+              default: 'browser_ip',
+            })}
+            {page.buildSettingComponent({
+              type: 'select',
+              setting: SETTING + 'default_locale',
+              label: trans('settings.default_locale_label'),
+              help: trans('settings.default_locale_help'),
+              options: this.localeOptions(),
+              default: '',
+            })}
+            {this.ipNotice()}
+          </SettingsSection>
+
+          <SettingsSection
+            id="huseyinfiliz-language-detection-section-analytics"
+            label={trans('settings.section_analytics_title')}
+            description={trans('settings.section_analytics_description')}
+            icon="fas fa-chart-bar"
+          >
+            {page.buildSettingComponent({
+              type: 'bool',
+              setting: SETTING + 'enable_analytics',
+              label: trans('settings.enable_analytics_label'),
+              help: trans('settings.enable_analytics_help'),
+            })}
+            {page.buildSettingComponent({
+              type: 'bool',
+              setting: SETTING + 'ignore_bots',
+              label: trans('settings.ignore_bots_label'),
+              help: trans('settings.ignore_bots_help'),
+            })}
+            {page.buildSettingComponent({
+              type: 'select',
+              setting: SETTING + 'retention_days',
+              label: trans('settings.retention_days_label'),
+              help: trans('settings.retention_days_help'),
+              options: {
+                0: trans('settings.retention_days_never'),
+                30: trans('settings.retention_days_30'),
+                90: trans('settings.retention_days_90'),
+                180: trans('settings.retention_days_180'),
+                365: trans('settings.retention_days_365'),
+              },
+              default: '90',
+            })}
+          </SettingsSection>
+
+          <div className="Form-group Form-controls">
+            {page.submitButton()}
+            {this.attrs.resetButton()}
+          </div>
+        </Form>
+
         {this.cleanup()}
       </div>
     );
@@ -92,19 +127,27 @@ export default class SettingsTab extends Component<SettingsTabAttrs> {
   /**
    * Deleting the old rows now, rather than waiting for the scheduled command.
    *
-   * Below the save button on purpose: it is not a setting, it takes effect immediately, and it cannot
-   * be undone. It deletes by the *saved* retention period, not by whatever the select above is
-   * showing, which is why the help text says so.
+   * Kept in a separate section outside the form on purpose: it is not a setting, it takes effect
+   * immediately, and it cannot be undone. It deletes by the *saved* retention period, not by
+   * whatever the select above is showing, which is why the description says so.
    */
   cleanup(): Mithril.Children {
     return (
-      <div className="Form-group LanguageDetection-cleanup">
-        <Button className="Button" icon="fas fa-trash" loading={this.deleting} onclick={() => this.delete()}>
-          {trans('cleanup.button')}
-        </Button>
-        <p className="helpText">{trans('cleanup.button_help')}</p>
-        {this.outcomeMessage()}
-      </div>
+      <SettingsSection
+        id="huseyinfiliz-language-detection-section-cleanup"
+        label={trans('cleanup.section_title')}
+        description={trans('cleanup.button_help')}
+        icon="fas fa-trash-alt"
+      >
+        <div className="LanguageDetection-cleanup">
+          <Button className="Button Button--danger" icon="fas fa-trash" loading={this.deleting} onclick={() => this.delete()}>
+            {trans('cleanup.button')}
+          </Button>
+          <div role="status" aria-live="polite">
+            {this.outcomeMessage()}
+          </div>
+        </div>
+      </SettingsSection>
     );
   }
 
@@ -127,11 +170,18 @@ export default class SettingsTab extends Component<SettingsTabAttrs> {
   async delete() {
     if (this.deleting) return;
 
-    // `extractText` because `confirm` needs a string and a translation is a nested array of vnodes.
-    if (!(await app.confirm({ message: trans('cleanup.confirm') }))) return;
+    const confirmed = await app.confirm({
+      title: trans('cleanup.confirm_title'),
+      message: trans('cleanup.confirm'),
+      confirmText: trans('cleanup.button'),
+      danger: true,
+    });
+
+    if (!confirmed) return;
 
     this.deleting = true;
     this.outcome = null;
+    m.redraw();
 
     app
       .request<CleanupResult>({
@@ -141,6 +191,9 @@ export default class SettingsTab extends Component<SettingsTabAttrs> {
       .then((result) => {
         this.outcome = result;
         this.deleting = false;
+        if (result.deleted > 0) {
+          this.attrs.onCleanup?.();
+        }
         m.redraw();
       })
       .catch(() => {
@@ -180,11 +233,23 @@ export default class SettingsTab extends Component<SettingsTabAttrs> {
   ipNotice(): Mithril.Children {
     const dataset = this.dataset();
 
-    if (dataset === null) return <p className="helpText">{trans('ip_data.notice_unavailable')}</p>;
+    if (dataset === null) {
+      return (
+        <div className="LanguageDetection-callout LanguageDetection-callout--warning">
+          <Icon name="fas fa-exclamation-triangle" />
+          <p>{trans('ip_data.notice_unavailable')}</p>
+        </div>
+      );
+    }
 
     if (dataset.date === null) return null;
 
-    return <p className="helpText">{trans('ip_data.notice', { date: dataset.date })}</p>;
+    return (
+      <div className="LanguageDetection-callout">
+        <Icon name="fas fa-database" />
+        <p>{trans('ip_data.notice', { date: dataset.date })}</p>
+      </div>
+    );
   }
 
   /**

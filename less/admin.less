@@ -1,181 +1,304 @@
-// Language Detection admin page.
-//
-// Everything is nested inside `.LanguageDetectionPage` so that the generic-looking class names here
-// -- `.CardList`, `.Button-badge` -- cannot reach anything outside this one page, whatever core or
-// another extension happens to call its own.
-//
-// Colours are read as CSS custom properties with a LESS variable behind them, so a theme that sets
-// the property is honoured and one that does not still gets a value. The two exceptions are the
-// served/not-served pills: pairing a core variable of unknown value with a hand-picked text colour
-// can produce an unreadable pair, so those four colours are literals. They assume a light admin
-// area, which is what core 1.x ships; a dark admin theme would override those two rules.
+// Language Detection Admin Panel Styles
+// Follows the Rewind, Pick'em, and Bump Flarum 2.1 admin design: native ExtensionPage
+// segmented pill tabs and bordered SettingsSection cards with logical properties for RTL
+// and full light/dark theme support.
 
-.language-detection-card() {
-  background: var(--body-bg, var(--body-bg));
-  border: 1px solid var(--control-bg, var(--control-bg));
-  border-radius: 8px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
-}
+@ld-admin-radius: 8px;
+@ld-admin-radius-sm: 6px;
+@ld-admin-transition: 150ms;
 
-.LanguageDetectionPage {
-  padding: 24px;
-  max-width: 1400px;
-  margin: 0 auto;
+@ld-info-color: #3b82f6;
+@ld-warning-color: #d97706;
+@ld-success-color: #1f7a45;
+@ld-danger-color: #b3261e;
 
-  // Tabs on the left, the 7/30/90 window on the right, wrapping onto two rows when there is no room
-  // for both.
-  .LanguageDetection-bar {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 16px;
+.huseyinfiliz-language-detection-Page {
+  // Native Flarum 2.1 ExtensionPage segmented pill tabs
+  .ExtensionPage-tabs {
+    .Tabs-nav {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      padding: 4px;
+      margin-bottom: 16px;
+      border-radius: @ld-admin-radius;
+      background: var(--control-bg);
+      overflow-x: visible;
+
+      > .Button.Tabs-tab {
+        border: 0;
+        border-bottom: 0;
+        border-radius: @ld-admin-radius-sm;
+        padding: 8px 16px;
+        background: transparent;
+        color: var(--muted-color);
+        font-size: 14px;
+        font-weight: 600;
+        box-shadow: none;
+        transition:
+          background @ld-admin-transition ease,
+          color @ld-admin-transition ease;
+
+        &:hover {
+          color: var(--text-color);
+          background: var(--body-bg);
+        }
+
+        &[active] {
+          color: var(--primary-color);
+          --button-color: var(--primary-color);
+          --link-color: var(--primary-color);
+          background: var(--body-bg);
+          box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+          font-weight: 700;
+        }
+      }
+    }
+
+    .Tabs-divider {
+      display: none;
+    }
+
+    .Tabs-content {
+      padding-top: 0;
+    }
+
+    .Tabs-badge {
+      background: var(--control-bg);
+      color: var(--control-color);
+    }
+
+    .Tabs-tab[active] .Tabs-badge {
+      background: var(--control-bg);
+      color: var(--primary-color);
+    }
   }
 
-  .LanguageDetection-tabs,
-  .LanguageDetection-windows {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
+  // Bordered SettingsSection cards
+  .ExtensionPage-settings {
+    padding: 0 0 16px;
 
-    .Button {
-      border-radius: 999px;
-      background: transparent;
-      box-shadow: none;
-      color: var(--muted-color, var(--muted-color));
+    .AdminPage-settingsForm--sectioned > .Form-body,
+    .LanguageDetection-sections {
+      --gap: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      width: 100%;
 
-      &:hover {
-        background: var(--control-bg, var(--control-bg));
+      > .SettingsSection,
+      > .SettingsSection:first-child {
+        width: 100%;
+        max-width: none;
+        --settings-section-body-max-width: none;
+        box-sizing: border-box;
+        margin: 0;
+        padding: 24px;
+        border: 1px solid var(--control-bg);
+        border-radius: @ld-admin-radius;
+        background: var(--body-bg);
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
       }
 
-      &.active {
-        background: var(--control-bg, var(--control-bg));
-        color: var(--heading-color, var(--heading-color));
-        font-weight: 600;
+      > .Form-controls {
+        position: static;
+        border-top: 0;
+        padding: 4px 0 0;
+        margin-top: 0;
+        background: transparent;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        align-self: flex-start;
+      }
+    }
+
+    .SettingsSection {
+      &-header {
+        max-width: none;
+      }
+
+      &-title {
+        font-size: 16px;
+        font-weight: 700;
+      }
+
+      &-icon {
+        color: var(--primary-color);
+      }
+
+      &-body {
+        max-width: none;
+
+        .Form-group {
+          max-width: 640px;
+          margin-bottom: 0;
+        }
+
+        .helpText {
+          word-break: break-word;
+        }
       }
     }
   }
 
-  // How many rows the tab holds, beside its name.
-  .Button-badge {
-    display: inline-block;
-    margin-inline-start: 6px;
-    padding: 0 6px;
-    border-radius: 999px;
-    background: var(--control-bg, var(--control-bg));
-    color: var(--control-color, var(--control-color));
-    font-size: 11px;
-    font-weight: 600;
-    line-height: 18px;
+  .LanguageDetection-toolbar {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 16px;
   }
 
-  .LanguageDetection-content {
-    .language-detection-card();
+  .LanguageDetection-windows {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 4px;
+    border-radius: @ld-admin-radius;
+    background: var(--control-bg);
 
-    padding: 24px;
-    // Enough that switching tabs does not move the tab bar up and down under the cursor.
-    min-height: 400px;
+    .Button {
+      border: 0;
+      border-radius: @ld-admin-radius-sm;
+      padding: 6px 14px;
+      background: transparent;
+      box-shadow: none;
+      color: var(--muted-color);
+      font-size: 13px;
+      font-weight: 600;
+      transition:
+        background @ld-admin-transition ease,
+        color @ld-admin-transition ease;
+
+      &:hover:not(:disabled) {
+        color: var(--text-color);
+        background: var(--body-bg);
+      }
+
+      &.active {
+        background: var(--body-bg);
+        color: var(--primary-color);
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+        font-weight: 700;
+      }
+    }
   }
 
-  .LanguageDetection-notice {
-    margin: 0 0 20px;
-    padding: 12px 16px;
-    border-radius: 6px;
-    border-inline-start: 3px solid var(--muted-color, var(--muted-color));
-    background: var(--control-bg, var(--control-bg));
-    color: var(--text-color, var(--text-color));
+  .LanguageDetection-loading {
+    padding: 32px 0;
+    text-align: center;
   }
 
-  .LanguageDetection-section + .LanguageDetection-section {
-    margin-top: 32px;
+  // Callout notice inside Detection settings
+  .LanguageDetection-callout {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    max-width: 640px;
+    padding: 12px 14px;
+    border-radius: @ld-admin-radius-sm;
+    border: 1px solid fade(@ld-info-color, 22%);
+    border-inline-start: 3px solid @ld-info-color;
+    background: fade(@ld-info-color, 8%);
+    color: var(--text-color);
+    font-size: 13px;
+    line-height: 1.5;
+
+    .icon {
+      margin-top: 2px;
+      color: @ld-info-color;
+      flex-shrink: 0;
+    }
+
+    p {
+      margin: 0;
+    }
+
+    &--warning {
+      border-color: fade(@ld-warning-color, 28%);
+      border-inline-start-color: @ld-warning-color;
+      background: fade(@ld-warning-color, 10%);
+
+      .icon {
+        color: @ld-warning-color;
+      }
+    }
   }
 
-  .LanguageDetection-section-title {
-    margin: 0 0 4px;
-    font-size: 16px;
-  }
-
-  .LanguageDetection-section > .helpText {
-    margin: 0 0 16px;
-  }
-
-  // The summary cards
+  // Summary cards
   // ----------------------------------------------------------------------------------------------
 
   .LanguageDetection-cards {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
     gap: 12px;
-    margin-bottom: 32px;
   }
 
   .LanguageDetection-card {
-    .language-detection-card();
-
+    background: var(--body-bg);
+    border: 1px solid var(--control-bg);
+    border-radius: @ld-admin-radius;
     padding: 16px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
   }
 
-  // Cards backed by a tab (languages, countries, served, unserved) render as real `<button>`
-  // elements so they are reachable and operable by keyboard, not just a mouse. This undoes the
-  // browser's default button chrome so they still read as the same kind of card as the plain,
-  // unclickable ones beside them (requests, visitors, unstated), plus a hover/focus cue that tells
-  // an admin which cards actually go somewhere.
   .LanguageDetection-card--clickable {
     display: flex;
     flex-direction: column;
     width: 100%;
-    border: 1px solid var(--control-bg, var(--control-bg));
     font: inherit;
     text-align: start;
     cursor: pointer;
     transition:
-      box-shadow 0.15s ease,
-      border-color 0.15s ease;
+      box-shadow @ld-admin-transition ease,
+      border-color @ld-admin-transition ease;
 
-    &:hover,
-    &:focus {
-      border-color: var(--primary-color, var(--primary-color));
+    &:hover {
+      border-color: var(--primary-color);
       box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
-      outline: none;
+    }
+
+    &:focus-visible {
+      border-color: var(--primary-color);
+      outline: 2px solid var(--primary-color);
+      outline-offset: 2px;
     }
   }
 
   .LanguageDetection-card-value {
-    color: var(--heading-color, var(--heading-color));
+    color: var(--heading-color);
     font-size: 24px;
-    font-weight: 600;
+    font-weight: 700;
     line-height: 1.2;
+    font-variant-numeric: tabular-nums;
   }
 
   .LanguageDetection-card-share {
     margin-inline-start: 6px;
-    color: var(--muted-color, var(--muted-color));
+    color: var(--muted-color);
     font-size: 13px;
-    font-weight: 400;
+    font-weight: 500;
   }
 
   .LanguageDetection-card-label {
     margin-top: 4px;
-    color: var(--text-color, var(--text-color));
+    color: var(--text-color);
     font-size: 13px;
     font-weight: 600;
   }
 
   .LanguageDetection-card-help {
     margin-top: 4px;
-    color: var(--muted-color, var(--muted-color));
+    color: var(--muted-color);
     font-size: 11px;
     line-height: 1.4;
   }
 
-  // The tables
+  // Data tables
   // ----------------------------------------------------------------------------------------------
 
   .CardList {
     // The name column takes the slack and every column after it is an equal share. `--grid-tail` is
-    // the count of those later columns rather than the total, because `repeat()` takes an integer
-    // and `repeat(calc(var(--total) - 1), 1fr)` is not valid CSS.
+    // the count of those later columns rather than the total, because `repeat()` takes an integer.
     --grid-tail: 3;
 
     &.CardList--cols-3 {
@@ -197,8 +320,8 @@
   }
 
   .CardList-header {
-    border-bottom: 1px solid var(--control-bg, var(--control-bg));
-    color: var(--muted-color, var(--muted-color));
+    border-bottom: 1px solid var(--control-bg);
+    color: var(--muted-color);
     font-size: 11px;
     font-weight: 600;
     text-transform: uppercase;
@@ -206,10 +329,10 @@
   }
 
   .CardList-row {
-    border-radius: 6px;
+    border-radius: @ld-admin-radius-sm;
 
     &:nth-child(odd) {
-      background: fade(#000, 2%);
+      background: var(--body-bg-shaded);
     }
   }
 
@@ -228,7 +351,7 @@
 
   .LanguageDetection-native,
   .LanguageDetection-variants {
-    color: var(--muted-color, var(--muted-color));
+    color: var(--muted-color);
     font-size: 12px;
   }
 
@@ -237,10 +360,10 @@
   }
 
   .LanguageDetection-code {
-    padding: 1px 5px;
+    padding: 1px 6px;
     border-radius: 4px;
-    background: var(--control-bg, var(--control-bg));
-    color: var(--muted-color, var(--muted-color));
+    background: var(--control-bg);
+    color: var(--muted-color);
     font-size: 11px;
   }
 
@@ -253,36 +376,34 @@
   }
 
   .LanguageDetection-status--served {
-    color: #1f7a45;
-    background: fade(#1f7a45, 12%);
+    color: @ld-success-color;
+    background: fade(@ld-success-color, 12%);
   }
 
   .LanguageDetection-status--unserved {
-    color: #b3261e;
-    background: fade(#b3261e, 12%);
+    color: @ld-danger-color;
+    background: fade(@ld-danger-color, 12%);
   }
 
   .LanguageDetection-pack code {
-    padding: 1px 5px;
+    padding: 1px 6px;
     border-radius: 4px;
-    background: var(--control-bg, var(--control-bg));
+    background: var(--control-bg);
     font-size: 12px;
   }
 
   .LanguageDetection-noPack {
-    color: var(--muted-color, var(--muted-color));
+    color: var(--muted-color);
     font-size: 12px;
   }
 
-  // The chart
+  // Trend chart
   // ----------------------------------------------------------------------------------------------
 
   .LanguageDetection-chart {
-    margin-top: 16px;
+    margin-top: 4px;
   }
 
-  // Fixed height, full width: the SVG's own geometry is stretched to fit by
-  // `preserveAspectRatio="none"`, so there is nothing to keep in proportion.
   .LanguageDetection-chart-svg {
     display: block;
     width: 100%;
@@ -290,78 +411,104 @@
   }
 
   .LanguageDetection-chart-track {
-    fill: var(--control-bg, var(--control-bg));
+    fill: var(--control-bg);
   }
 
   .LanguageDetection-chart-bar {
-    fill: var(--primary-color, var(--primary-color));
+    fill: var(--primary-color);
   }
 
   .LanguageDetection-chart-column:hover .LanguageDetection-chart-track {
-    fill: fade(#000, 8%);
+    fill: var(--control-bg-shaded);
   }
 
   .LanguageDetection-chart-axis {
     display: flex;
     justify-content: space-between;
     margin-top: 6px;
-    color: var(--muted-color, var(--muted-color));
+    color: var(--muted-color);
     font-size: 11px;
+    font-variant-numeric: tabular-nums;
   }
 
   // Empty and failed states
   // ----------------------------------------------------------------------------------------------
 
   .LanguageDetection-empty {
-    padding: 48px 24px;
-    color: var(--muted-color, var(--muted-color));
+    padding: 40px 24px;
+    color: var(--muted-color);
     text-align: center;
 
     .icon {
-      font-size: 48px;
+      font-size: 42px;
       opacity: 0.4;
     }
 
     p {
-      margin: 16px 0 0;
+      margin: 12px 0 0;
     }
   }
 
-  // Settings
+  // Cleanup section
   // ----------------------------------------------------------------------------------------------
 
-  .LanguageDetection-settings {
-    max-width: 600px;
-
-    .helpText {
-      margin-top: -8px;
-    }
-  }
-
-  // Separated from the fields above it because it is not one of them: it takes effect when pressed
-  // rather than when the form is saved, and it cannot be undone.
   .LanguageDetection-cleanup {
-    margin-top: 24px;
-    padding-top: 16px;
-    border-top: 1px solid var(--control-bg, var(--control-bg));
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
 
     .helpText {
-      margin-top: 8px;
+      margin: 0;
     }
   }
 
   .LanguageDetection-cleanup-failed {
-    color: #b3261e;
+    color: @ld-danger-color;
   }
 
-  @media (max-width: 767px) {
-    padding: 12px 0;
+  // Responsive layout
+  // ----------------------------------------------------------------------------------------------
 
-    .LanguageDetection-content {
-      padding: 16px;
+  @media @phone {
+    .ExtensionPage-tabs {
+      .Tabs-nav {
+        display: flex;
+        width: 100%;
+
+        > .Button.Tabs-tab {
+          flex: 1 1 auto;
+          justify-content: center;
+          padding: 8px 10px;
+          font-size: 13px;
+        }
+      }
     }
 
-    // One field per line. The header labelled columns that no longer exist, so it goes.
+    .ExtensionPage-settings {
+      .AdminPage-settingsForm--sectioned > .Form-body,
+      .LanguageDetection-sections {
+        > .SettingsSection,
+        > .SettingsSection:first-child {
+          padding: 16px;
+        }
+      }
+    }
+
+    .LanguageDetection-toolbar {
+      justify-content: stretch;
+    }
+
+    .LanguageDetection-windows {
+      display: flex;
+      width: 100%;
+
+      .Button {
+        flex: 1 1 auto;
+        justify-content: center;
+      }
+    }
+
     .CardList-header {
       display: none;
     }
@@ -372,10 +519,6 @@
       padding: 12px;
     }
 
-    // A bare "132" stacked under a bare "47" is meaningless once the header that named those
-    // columns is gone. Each cell becomes its own labelled line instead: `data-label`, set by the
-    // table components from the same trans keys the header uses, is rendered before the value so
-    // the two can never drift out of sync with each other.
     .CardList-row > [data-label] {
       display: flex;
       justify-content: space-between;
@@ -384,7 +527,7 @@
 
       &::before {
         content: attr(data-label);
-        color: var(--muted-color, var(--muted-color));
+        color: var(--muted-color);
         font-size: 11px;
         font-weight: 600;
         text-transform: uppercase;
@@ -396,10 +539,44 @@
       text-align: start;
     }
 
-    // The name cell has no `data-label` -- it's the row's own heading, not one more field -- so it
-    // keeps wrapping onto its own line rather than being forced into the label/value row above.
     .LanguageDetection-name {
       display: block;
+    }
+  }
+}
+
+[data-theme^='dark'] .huseyinfiliz-language-detection-Page {
+  .LanguageDetection-status--served {
+    color: #4ade80;
+    background: fade(#4ade80, 14%);
+  }
+
+  .LanguageDetection-status--unserved {
+    color: #f87171;
+    background: fade(#f87171, 14%);
+  }
+
+  .LanguageDetection-cleanup-failed {
+    color: #f87171;
+  }
+
+  .LanguageDetection-callout {
+    border-color: fade(#60a5fa, 28%);
+    border-inline-start-color: #60a5fa;
+    background: fade(#60a5fa, 12%);
+
+    .icon {
+      color: #60a5fa;
+    }
+
+    &--warning {
+      border-color: fade(#fbbf24, 30%);
+      border-inline-start-color: #fbbf24;
+      background: fade(#fbbf24, 12%);
+
+      .icon {
+        color: #fbbf24;
+      }
     }
   }
 }

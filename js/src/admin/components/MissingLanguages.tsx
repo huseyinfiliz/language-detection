@@ -19,13 +19,7 @@ export default class MissingLanguages extends Component<MissingLanguagesAttrs> {
   view() {
     const missing = this.attrs.missing;
 
-    return (
-      <div className="LanguageDetection-section">
-        <h3 className="LanguageDetection-section-title">{trans('dashboard.missing_title')}</h3>
-        <p className="helpText">{trans('dashboard.missing_description')}</p>
-        {missing.length === 0 ? this.empty() : this.table(missing)}
-      </div>
-    );
+    return missing.length === 0 ? this.empty() : this.table(missing);
   }
 
   table(missing: MissingRow[]): Mithril.Children {

@@ -23,12 +23,7 @@ export default class LanguagesTable extends Component<LanguagesTableAttrs> {
   view() {
     const languages = this.attrs.languages.filter((row) => row.locale !== '');
 
-    return (
-      <div className="LanguageDetection-section">
-        <h3 className="LanguageDetection-section-title">{trans('dashboard.languages_title')}</h3>
-        {languages.length === 0 ? this.empty() : this.table(languages)}
-      </div>
-    );
+    return languages.length === 0 ? this.empty() : this.table(languages);
   }
 
   table(languages: LanguageRow[]): Mithril.Children {
