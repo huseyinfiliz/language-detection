@@ -1,7 +1,6 @@
 import app from 'flarum/admin/app';
 import Component from 'flarum/common/Component';
 import Button from 'flarum/common/components/Button';
-import extractText from 'flarum/common/utils/extractText';
 import type AdminPage from 'flarum/admin/components/AdminPage';
 import type { ComponentAttrs } from 'flarum/common/Component';
 
@@ -125,11 +124,11 @@ export default class SettingsTab extends Component<SettingsTabAttrs> {
     return <p className="helpText">{trans('cleanup.deleted', { count: count(this.outcome.deleted), days: this.outcome.days })}</p>;
   }
 
-  delete() {
+  async delete() {
     if (this.deleting) return;
 
     // `extractText` because `confirm` needs a string and a translation is a nested array of vnodes.
-    if (!confirm(extractText(trans('cleanup.confirm')))) return;
+    if (!(await app.confirm({ message: trans('cleanup.confirm') }))) return;
 
     this.deleting = true;
     this.outcome = null;
