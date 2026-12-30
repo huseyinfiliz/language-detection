@@ -7,7 +7,7 @@ A [Flarum](https://flarum.org) extension that automatically detects a visitor's 
 - **Browser language detection** — Uses the visitor's browser language preferences to determine their preferred locale.
 - **IP-based country detection** — Detects the visitor's country locally using bundled IP range data, with support for IPv4 and IPv6.
 - **Automatic locale selection** — Combines browser language and country information to select the best available Flarum language.
-- **Country-to-language mapping** — Configure which languages should be preferred for specific countries.
+- **Country-to-language mapping** — Automatically maps countries to ordered candidate locales using bundled mappings.
 - **Smart language matching** — Handles locale variants and ambiguous language codes such as `zh`, `sr`, `no`, and `ku`.
 - **Native Flarum integration** — Resolves the locale before Flarum's `SetLocale` middleware instead of switching the language after the page has loaded.
 - **Visitor statistics** — Optionally collect statistics about visitor countries and language requests.
@@ -16,7 +16,7 @@ A [Flarum](https://flarum.org) extension that automatically detects a visitor's 
 
 ## Requirements
 
-- Flarum `^2.0.0`
+- Flarum `^2.1`
 - PHP `^8.3`
 - A Flarum language pack for each locale you want to serve
 

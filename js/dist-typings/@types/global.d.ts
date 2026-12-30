@@ -23,4 +23,7 @@ declare namespace Mithril {
 
   /** A component's own vnode, as the lifecycle methods receive it. */
   type Vnode<Attrs = {}, State = {}> = import('mithril').Vnode<Attrs, State>;
+
+  /** A component's DOM vnode, as `ExtensionPage` tab methods receive it. */
+  type VnodeDOM<Attrs = {}, State = {}> = import('mithril').VnodeDOM<Attrs, State>;
 }

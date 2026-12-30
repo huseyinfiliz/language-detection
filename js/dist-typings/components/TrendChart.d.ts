@@ -10,13 +10,6 @@ export interface TrendChartAttrs extends ComponentAttrs {
  * No chart library and no new palette: the bars are `<rect>`s coloured by LESS from Flarum's own CSS
  * variables. Bars rather than a line, which also settles the single-day window -- a one-day window is
  * one bar, where a line chart would have to draw a segment from a point to itself.
- *
- * The geometry is fixed and the SVG is stretched to whatever width it is given, which is why nothing
- * here is text: `preserveAspectRatio="none"` would distort glyphs and stroke widths. The dates are
- * HTML underneath, and the per-day figures are `<title>` tooltips.
- *
- * An all-zero window -- a forum that switched analytics on this morning -- draws its tracks and says
- * so, rather than dividing by a maximum of zero. See `scale()`.
  */
 export default class TrendChart extends Component<TrendChartAttrs> {
     view(): JSX.Element;

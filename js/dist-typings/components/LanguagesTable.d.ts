@@ -15,7 +15,7 @@ export interface LanguagesTableAttrs extends ComponentAttrs {
  * total on the summary cards above, via `unstated` in `Summary`, which is what that card is for.
  */
 export default class LanguagesTable extends Component<LanguagesTableAttrs> {
-    view(): JSX.Element;
+    view(): import("mithril").Children;
     table(languages: LanguageRow[]): Mithril.Children;
     row(row: LanguageRow): Mithril.Children;
     /**

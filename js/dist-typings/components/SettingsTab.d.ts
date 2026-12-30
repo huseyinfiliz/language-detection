@@ -1,5 +1,5 @@
-import Component from 'flarum/common/Component';
 import type AdminPage from 'flarum/admin/components/AdminPage';
+import Component from 'flarum/common/Component';
 import type { ComponentAttrs } from 'flarum/common/Component';
 import type { CleanupResult, IpDataset } from '../types';
 export interface SettingsTabAttrs extends ComponentAttrs {
@@ -9,9 +9,17 @@ export interface SettingsTabAttrs extends ComponentAttrs {
      * page's save button.
      */
     page: AdminPage;
+    /**
+     * Renders the native Flarum 2.1 extension settings reset button.
+     */
+    resetButton: () => Mithril.Children;
+    /**
+     * Invoked after a manual cleanup deletes rows so dashboard counts stay fresh.
+     */
+    onCleanup?: () => void;
 }
 /**
- * The five settings, and the note about where IP country lookup gets its data.
+ * The five settings grouped into native Flarum 2.1 sections, plus manual data maintenance.
  *
  * Nothing here reads or writes a setting directly: `buildSettingComponent()` binds each field to the
  * stream `AdminPage.setting()` owns, which is what `submitButton()` submits.
@@ -25,9 +33,9 @@ export default class SettingsTab extends Component<SettingsTabAttrs> {
     /**
      * Deleting the old rows now, rather than waiting for the scheduled command.
      *
-     * Below the save button on purpose: it is not a setting, it takes effect immediately, and it cannot
-     * be undone. It deletes by the *saved* retention period, not by whatever the select above is
-     * showing, which is why the help text says so.
+     * Kept in a separate section outside the form on purpose: it is not a setting, it takes effect
+     * immediately, and it cannot be undone. It deletes by the *saved* retention period, not by
+     * whatever the select above is showing, which is why the description says so.
      */
     cleanup(): Mithril.Children;
     /**
@@ -35,7 +43,7 @@ export default class SettingsTab extends Component<SettingsTabAttrs> {
      * failure. Retention being switched off is reported rather than shown as "nothing was deleted".
      */
     outcomeMessage(): Mithril.Children;
-    delete(): void;
+    delete(): Promise<void>;
     /**
      * The installed language packs, with the forum default first.
      *

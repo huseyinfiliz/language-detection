@@ -11,7 +11,7 @@ export interface MissingLanguagesAttrs extends ComponentAttrs {
  * `de`, `de-DE` and `de-AT` are one suggestion, and the tags that rolled up are shown underneath.
  */
 export default class MissingLanguages extends Component<MissingLanguagesAttrs> {
-    view(): JSX.Element;
+    view(): import("mithril").Children;
     table(missing: MissingRow[]): Mithril.Children;
     row(row: MissingRow): Mithril.Children;
     /**

@@ -12,7 +12,7 @@ export interface CountriesTableAttrs extends ComponentAttrs {
  * or edge headers are not doing what its admin thinks they are, and that is worth being able to see.
  */
 export default class CountriesTable extends Component<CountriesTableAttrs> {
-    view(): JSX.Element;
+    view(): import("mithril").Children;
     table(countries: CountryRow[]): Mithril.Children;
     row(row: CountryRow): Mithril.Children;
     empty(): Mithril.Children;

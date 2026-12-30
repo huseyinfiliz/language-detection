@@ -13,7 +13,8 @@
     "license": "MIT",
     "support": {
         "issues": "https://github.com/huseyinfiliz/language-detection/issues",
-        "source": "https://github.com/huseyinfiliz/language-detection"
+        "source": "https://github.com/huseyinfiliz/language-detection",
+        "forum": "https://discuss.flarum.org/d/39779-language-detection-auto-switching-by-ip-system"
     },
     "require": {
         "php": "^8.3",
@@ -35,6 +36,12 @@
         "flarum-extension": {
             "title": "Language Detection",
             "category": "language",
+            "database-support": [
+                "mysql",
+                "mariadb",
+                "sqlite",
+                "pgsql"
+            ],
             "icon": {
                 "name": "fas fa-language",
                 "color": "#fff",
