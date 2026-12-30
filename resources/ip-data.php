@@ -8,10 +8,10 @@
  */
 
 return [
-    'built' => '2026-08-24',
-    'data_date' => '2026-08-24',
+    'built' => '2026-12-30',
+    'data_date' => '2026-12-30',
     'source' => 'RIR delegated-extended statistics',
     'registries' => ['afrinic', 'apnic', 'arin', 'lacnic', 'ripencc'],
-    'ipv4_records' => 150028,
-    'ipv6_records' => 136003,
+    'ipv4_records' => 152430,
+    'ipv6_records' => 137900,
 ];
