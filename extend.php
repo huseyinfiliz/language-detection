@@ -28,6 +28,11 @@ return [
     (new Extend\Middleware('forum'))
         ->insertBefore(SetLocale::class, Middleware\DetectLanguage::class),
 
+    // Apply guests' remembered or detected locale on external API calls too, without writing
+    // cookies or recording pageview analytics.
+    (new Extend\Middleware('api'))
+        ->insertBefore(SetLocale::class, Middleware\ApplyApiLocale::class),
+
     // Administrator-only -- see `Api\AbstractController`, which also whitelists `days`.
     (new Extend\Routes('api'))
         ->get(

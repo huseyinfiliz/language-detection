@@ -61,19 +61,55 @@ class DetectLanguage implements Middleware
 
     public function process(Request $request, Handler $handler): Response
     {
-        // A form submission or an API write is not a page view, and has no business deciding a
-        // visitor's language either.
+        $actor = RequestUtil::getActor($request);
+
+        // Non-GET requests (such as POST /register or POST /login) are not page views and must not
+        // write cookies or analytics, but guests still need their remembered or detected locale so
+        // validation errors and API sub-requests match the page they loaded.
         if ($request->getMethod() !== 'GET') {
+            if (! $actor->exists) {
+                $this->applyRememberedOrDetectedForGuest($request);
+            }
+
             return $handler->handle($request);
         }
-
-        $actor = RequestUtil::getActor($request);
 
         $response = $actor->exists
             ? $this->forUser($actor, $request, $handler)
             : $this->forGuest($request, $handler);
 
         return $this->count($request, $response);
+    }
+
+    protected function hasExplicitLocale(Request $request): bool
+    {
+        $explicit = Arr::get($request->getCookieParams(), 'locale');
+
+        return is_string($explicit) && $this->locales->hasLocale($explicit);
+    }
+
+    /**
+     * Read-only guest locale resolution for non-GET forum requests.
+     */
+    protected function applyRememberedOrDetectedForGuest(Request $request): void
+    {
+        if (RequestUtil::isInternal($request) || $this->hasExplicitLocale($request)) {
+            return;
+        }
+
+        $remembered = Arr::get($request->getCookieParams(), $this->cookies->getName(self::LOCALE_COOKIE));
+
+        if (is_string($remembered) && $this->locales->hasLocale($remembered)) {
+            $this->locales->setLocale($remembered);
+
+            return;
+        }
+
+        $detected = $this->detector->detect($request);
+
+        if ($detected !== null) {
+            $this->locales->setLocale($detected);
+        }
     }
 
     /**
@@ -144,6 +180,11 @@ class DetectLanguage implements Middleware
      */
     protected function forGuest(Request $request, Handler $handler): Response
     {
+        // Never override or overwrite a guest's explicit selection from core's language switcher.
+        if ($this->hasExplicitLocale($request)) {
+            return $handler->handle($request);
+        }
+
         $remembered = Arr::get($request->getCookieParams(), $this->cookies->getName(self::LOCALE_COOKIE));
 
         // Re-detecting on every view could quietly move the visitor off the language they were

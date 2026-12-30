@@ -18,6 +18,7 @@ use Flarum\Testing\integration\TestCase;
 use Flarum\User\User;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
+use Symfony\Component\Translation\Loader\ArrayLoader;
 
 class DetectionTest extends TestCase
 {
@@ -78,6 +79,14 @@ class DetectionTest extends TestCase
             // translated text.
             $this->localeManager()->addLocale('tr', 'Türkçe');
             $this->localeManager()->addLocale('de', 'Deutsch');
+            $translator = $this->localeManager()->getTranslator();
+            $translator->addLoader('array', new ArrayLoader());
+            $translator->addResource('array', [
+                'validation.email' => 'Gecersiz e-posta adresi.',
+            ], 'tr');
+            $translator->addResource('array', [
+                'validation.email' => 'Ungueltige E-Mail-Adresse.',
+            ], 'de');
         }
 
         return parent::send($request);
@@ -300,6 +309,105 @@ class DetectionTest extends TestCase
         $this->assertStringNotContainsString('lang="tr"', $body);
         $this->assertSame('de', $this->storedLocale(3));
         $this->assertNull($this->memo($response));
+    }
+
+    public function test_a_guest_registration_post_uses_the_remembered_locale()
+    {
+        $response = $this->send(
+            $this->request('POST', '/register', [
+                'json' => [
+                    'username' => 'guestuser',
+                    'email' => 'not-an-email',
+                    'password' => 'secret1234',
+                ],
+            ])
+                ->withAttribute('bypassCsrfToken', true)
+                ->withCookieParams([self::COOKIE => 'tr'])
+        );
+
+        $this->assertSame(422, $response->getStatusCode());
+        $this->assertStringContainsString('Gecersiz e-posta adresi.', (string) $response->getBody());
+        $this->assertSame(0, $this->database()->table('language_detection_stats')->count());
+        $this->assertNull($this->memo($response));
+    }
+
+    public function test_a_guest_api_request_uses_the_remembered_locale()
+    {
+        $response = $this->send(
+            $this->request('POST', '/api/forgot', [
+                'json' => [
+                    'email' => 'not-an-email',
+                ],
+            ])
+                ->withAttribute('bypassCsrfToken', true)
+                ->withCookieParams([self::COOKIE => 'tr'])
+        );
+
+        $this->assertSame(422, $response->getStatusCode());
+        $this->assertStringContainsString('Gecersiz e-posta adresi.', (string) $response->getBody());
+        $this->assertSame(0, $this->database()->table('language_detection_stats')->count());
+        $this->assertNull($this->memo($response));
+    }
+
+    public function test_a_guest_api_request_without_a_memo_detects_locale_without_writing_cookies_or_stats()
+    {
+        $response = $this->send(
+            $this->request('POST', '/api/forgot', [
+                'json' => [
+                    'email' => 'not-an-email',
+                ],
+            ])
+                ->withAttribute('bypassCsrfToken', true)
+                ->withHeader('Accept-Language', 'tr-TR')
+        );
+
+        $this->assertSame(422, $response->getStatusCode());
+        $this->assertStringContainsString('Gecersiz e-posta adresi.', (string) $response->getBody());
+        $this->assertSame(0, $this->database()->table('language_detection_stats')->count());
+        $this->assertNull($this->memo($response));
+    }
+
+    public function test_a_guests_explicit_locale_cookie_wins_on_forum_and_api_requests()
+    {
+        $page = $this->send(
+            $this->request('GET', '/')
+                ->withCookieParams(['locale' => 'de', self::COOKIE => 'tr'])
+                ->withHeader('Accept-Language', 'tr')
+        );
+
+        $this->assertSame(200, $page->getStatusCode());
+        $this->assertStringContainsString('lang="de"', (string) $page->getBody());
+        $this->assertNull($this->memo($page));
+
+        $register = $this->send(
+            $this->request('POST', '/register', [
+                'json' => [
+                    'username' => 'guestuser2',
+                    'email' => 'not-an-email',
+                    'password' => 'secret1234',
+                ],
+            ])
+                ->withAttribute('bypassCsrfToken', true)
+                ->withCookieParams(['locale' => 'de', self::COOKIE => 'tr'])
+                ->withHeader('Accept-Language', 'tr')
+        );
+
+        $this->assertSame(422, $register->getStatusCode());
+        $this->assertStringContainsString('Ungueltige E-Mail-Adresse.', (string) $register->getBody());
+
+        $api = $this->send(
+            $this->request('POST', '/api/forgot', [
+                'json' => [
+                    'email' => 'not-an-email',
+                ],
+            ])
+                ->withAttribute('bypassCsrfToken', true)
+                ->withCookieParams(['locale' => 'de', self::COOKIE => 'tr'])
+                ->withHeader('Accept-Language', 'tr')
+        );
+
+        $this->assertSame(422, $api->getStatusCode());
+        $this->assertStringContainsString('Ungueltige E-Mail-Adresse.', (string) $api->getBody());
     }
 
     /**
